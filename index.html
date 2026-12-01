@@ -1329,13 +1329,13 @@ h3{font-weight:600}
 </style>
 <script>/* videoBig: 영상 크게 보기(페이지 안 전체 화면) · 스페이스=재생/멈춤 · ←/→=5초 · Esc=슬라이드로 */
 (function(){
-  var box=null,vid=null,mark=null,hintT=0;
+  var box=null,vid=null,mark=null,hintT=0,closedAt=0,present=false,restore=false,toast=null;
   function hint(t){if(!box)return;var h=box.querySelector('.vbig-hint');h.textContent=t;h.classList.add('on');clearTimeout(hintT);hintT=setTimeout(function(){h.classList.remove('on')},1200);}
   function open(v){if(box)return;vid=v;mark=document.createComment('vbig');v.parentNode.insertBefore(mark,v);
     box=document.createElement('div');box.className='vbig';box.innerHTML='<button class="vbig-close" type="button">✕ 닫기 (Esc)</button><div class="vbig-hint"></div>';
     document.body.appendChild(box);box.insertBefore(v,box.firstChild);box.querySelector('.vbig-close').onclick=close;
     hint('스페이스 재생/멈춤 · ←/→ 5초 이동 · Esc 닫기');}
-  function close(){if(!box)return;var playing=!vid.paused;mark.parentNode.insertBefore(vid,mark);mark.remove();box.remove();box=null;if(playing)vid.play().catch(function(){});vid=null;}
+  function close(){if(!box)return;closedAt=Date.now();var playing=!vid.paused;mark.parentNode.insertBefore(vid,mark);mark.remove();box.remove();box=null;if(playing)vid.play().catch(function(){});vid=null;}
   function setup(){
     document.querySelectorAll('.slide .shot > video').forEach(function(v){
       v.setAttribute('controlsList','nofullscreen');v.disablePictureInPicture=true;
@@ -1345,7 +1345,10 @@ h3{font-weight:600}
     });
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup);else setup();
-  window.addEventListener('keydown',function(e){if(!box)return;var k=e.key,v=vid;
+  function showToast(on){if(on&&!toast){toast=document.createElement('div');toast.textContent='아무 키나 누르면 발표 모드로 돌아가요';toast.style.cssText='position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:2147483001;background:#0b1a2be6;color:#fff;border-radius:12px;padding:10px 16px;font:600 16px/1 Pretendard,sans-serif';document.body.appendChild(toast);}else if(!on&&toast){toast.remove();toast=null;}}
+  function back(e){if(!restore)return;restore=false;showToast(false);document.documentElement.requestFullscreen().catch(function(){});if(e){e.preventDefault();e.stopImmediatePropagation();}}
+  window.addEventListener('pointerdown',function(e){if(restore&&!e.target.closest('video,.vbig-btn'))back();},true);
+  window.addEventListener('keydown',function(e){if(restore&&e.key!=='Escape')return back(e);if(!box){if(e.key==='Escape'&&Date.now()-closedAt<1500){e.preventDefault();e.stopImmediatePropagation();}return;}var k=e.key,v=vid;
     if(k===' '||k==='Spacebar'||k==='k'){if(v.paused){v.play();hint('▶ 재생');}else{v.pause();hint('❚❚ 멈춤');}}
     else if(k==='ArrowRight'){v.currentTime=Math.min(v.duration||1e9,v.currentTime+5);hint('5초 앞으로 ▶▶');}
     else if(k==='ArrowLeft'){v.currentTime=Math.max(0,v.currentTime-5);hint('◀◀ 5초 뒤로');}
@@ -1353,8 +1356,13 @@ h3{font-weight:600}
     else if(['PageDown','PageUp','Home','End','ArrowUp','ArrowDown'].indexOf(k)<0)return;
     e.preventDefault();e.stopImmediatePropagation();},true);
   /* 발표 모드(전체 화면)에서 Esc를 페이지가 받도록: 짧게 누르면 영상만 닫히고, 길게 누르면 브라우저 전체 화면이 풀려요 */
-  document.addEventListener('fullscreenchange',function(){try{if(document.fullscreenElement&&navigator.keyboard&&navigator.keyboard.lock)navigator.keyboard.lock(['Escape']).catch(function(){});else if(navigator.keyboard&&navigator.keyboard.unlock)navigator.keyboard.unlock();}catch(e){}
-    if(!document.fullscreenElement&&box){} });
+  document.addEventListener('fullscreenchange',function(){var fe=document.fullscreenElement;
+    try{if(fe&&navigator.keyboard&&navigator.keyboard.lock)navigator.keyboard.lock(['Escape']).catch(function(){});else if(!fe&&navigator.keyboard&&navigator.keyboard.unlock)navigator.keyboard.unlock();}catch(e){}
+    if(fe===document.documentElement){present=true;restore=false;showToast(false);return;}
+    if(!fe&&present&&(box||Date.now()-closedAt<1500)){ /* 영상 크게 보기에서 Esc로 브라우저 전체 화면이 풀린 경우: 발표 화면은 유지하고 다음 키로 다시 전체 화면 */
+      if(box)close();document.body.classList.add('fullscreen');restore=true;showToast(true);window.dispatchEvent(new Event('resize'));return;}
+    if(!fe){present=false;restore=false;showToast(false);}
+  });
 })();
 </script>
 </body>

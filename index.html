@@ -1317,10 +1317,46 @@ h3{font-weight:600}
 </script>
 
 <script>document.addEventListener("click",function(e){var im=e.target.closest&&e.target.closest("img[data-href]");if(!im)return;e.preventDefault();e.stopImmediatePropagation();window.open(im.dataset.href,"_blank","noopener");},true);</script>
-<script>/* fsVideoKeys: 영상을 크게 보기(전체 화면)했을 때 스페이스=재생/멈춤, ←/→=5초 이동 */
-window.addEventListener("keydown",function(e){var fe=document.fullscreenElement||document.webkitFullscreenElement;if(!fe)return;var v=fe.tagName==="VIDEO"?fe:fe.querySelector&&fe.querySelector(":scope > video");if(!v||fe===document.documentElement)return;
-var k=e.key;if(k===" "||k==="Spacebar"||k==="k"){if(v.paused)v.play();else v.pause();}else if(k==="ArrowRight"){v.currentTime=Math.min((v.duration||1e9),v.currentTime+5);}else if(k==="ArrowLeft"){v.currentTime=Math.max(0,v.currentTime-5);}else if(k==="PageDown"||k==="PageUp"||k==="Home"||k==="End"){}else return;
-e.preventDefault();e.stopImmediatePropagation();},true);</script>
+<style>
+.vbig-btn{position:absolute;top:12px;right:12px;z-index:5;border:0;border-radius:10px;padding:8px 12px;background:#0b1a2bcc;color:#fff;font:600 15px/1 Pretendard,sans-serif;cursor:pointer;opacity:.85}
+.vbig-btn:hover{opacity:1}
+@media print{.vbig-btn{display:none!important}}
+.vbig{position:fixed;inset:0;z-index:2147483000;background:#000;display:flex;align-items:center;justify-content:center}
+.vbig video{width:100%;height:100%;object-fit:contain;background:#000}
+.vbig .vbig-close{position:absolute;top:16px;right:16px;border:0;border-radius:12px;padding:10px 14px;background:#ffffff26;color:#fff;font:600 16px/1 Pretendard,sans-serif;cursor:pointer}
+.vbig .vbig-hint{position:absolute;left:50%;bottom:70px;transform:translateX(-50%);color:#fff;background:#0009;border-radius:10px;padding:8px 14px;font:500 15px/1 Pretendard,sans-serif;opacity:0;transition:opacity .4s;pointer-events:none}
+.vbig .vbig-hint.on{opacity:1}
+</style>
+<script>/* videoBig: 영상 크게 보기(페이지 안 전체 화면) · 스페이스=재생/멈춤 · ←/→=5초 · Esc=슬라이드로 */
+(function(){
+  var box=null,vid=null,mark=null,hintT=0;
+  function hint(t){if(!box)return;var h=box.querySelector('.vbig-hint');h.textContent=t;h.classList.add('on');clearTimeout(hintT);hintT=setTimeout(function(){h.classList.remove('on')},1200);}
+  function open(v){if(box)return;vid=v;mark=document.createComment('vbig');v.parentNode.insertBefore(mark,v);
+    box=document.createElement('div');box.className='vbig';box.innerHTML='<button class="vbig-close" type="button">✕ 닫기 (Esc)</button><div class="vbig-hint"></div>';
+    document.body.appendChild(box);box.insertBefore(v,box.firstChild);box.querySelector('.vbig-close').onclick=close;
+    hint('스페이스 재생/멈춤 · ←/→ 5초 이동 · Esc 닫기');}
+  function close(){if(!box)return;var playing=!vid.paused;mark.parentNode.insertBefore(vid,mark);mark.remove();box.remove();box=null;if(playing)vid.play().catch(function(){});vid=null;}
+  function setup(){
+    document.querySelectorAll('.slide .shot > video').forEach(function(v){
+      v.setAttribute('controlsList','nofullscreen');v.disablePictureInPicture=true;
+      var b=document.createElement('button');b.type='button';b.className='vbig-btn';b.textContent='⛶ 크게 보기';
+      b.addEventListener('click',function(e){e.stopPropagation();open(v);});v.parentNode.appendChild(b);
+      v.addEventListener('dblclick',function(e){e.preventDefault();if(!box)open(v);else close();});
+    });
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup);else setup();
+  window.addEventListener('keydown',function(e){if(!box)return;var k=e.key,v=vid;
+    if(k===' '||k==='Spacebar'||k==='k'){if(v.paused){v.play();hint('▶ 재생');}else{v.pause();hint('❚❚ 멈춤');}}
+    else if(k==='ArrowRight'){v.currentTime=Math.min(v.duration||1e9,v.currentTime+5);hint('5초 앞으로 ▶▶');}
+    else if(k==='ArrowLeft'){v.currentTime=Math.max(0,v.currentTime-5);hint('◀◀ 5초 뒤로');}
+    else if(k==='Escape'){close();}
+    else if(['PageDown','PageUp','Home','End','ArrowUp','ArrowDown'].indexOf(k)<0)return;
+    e.preventDefault();e.stopImmediatePropagation();},true);
+  /* 발표 모드(전체 화면)에서 Esc를 페이지가 받도록: 짧게 누르면 영상만 닫히고, 길게 누르면 브라우저 전체 화면이 풀려요 */
+  document.addEventListener('fullscreenchange',function(){try{if(document.fullscreenElement&&navigator.keyboard&&navigator.keyboard.lock)navigator.keyboard.lock(['Escape']).catch(function(){});else if(navigator.keyboard&&navigator.keyboard.unlock)navigator.keyboard.unlock();}catch(e){}
+    if(!document.fullscreenElement&&box){} });
+})();
+</script>
 </body>
 </html>
 

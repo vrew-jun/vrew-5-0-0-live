@@ -1317,6 +1317,10 @@ h3{font-weight:600}
 </script>
 
 <script>document.addEventListener("click",function(e){var im=e.target.closest&&e.target.closest("img[data-href]");if(!im)return;e.preventDefault();e.stopImmediatePropagation();window.open(im.dataset.href,"_blank","noopener");},true);</script>
+<script>/* fsVideoKeys: 영상을 크게 보기(전체 화면)했을 때 스페이스=재생/멈춤, ←/→=5초 이동 */
+window.addEventListener("keydown",function(e){var fe=document.fullscreenElement||document.webkitFullscreenElement;if(!fe)return;var v=fe.tagName==="VIDEO"?fe:fe.querySelector&&fe.querySelector(":scope > video");if(!v||fe===document.documentElement)return;
+var k=e.key;if(k===" "||k==="Spacebar"||k==="k"){if(v.paused)v.play();else v.pause();}else if(k==="ArrowRight"){v.currentTime=Math.min((v.duration||1e9),v.currentTime+5);}else if(k==="ArrowLeft"){v.currentTime=Math.max(0,v.currentTime-5);}else if(k==="PageDown"||k==="PageUp"||k==="Home"||k==="End"){}else return;
+e.preventDefault();e.stopImmediatePropagation();},true);</script>
 </body>
 </html>
 
